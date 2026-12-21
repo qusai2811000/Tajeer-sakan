@@ -1,0 +1,10 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Heart, Search } from "lucide-react";
+import { PropertyCard } from "@/components/property-card";
+import { supabase } from "@/lib/supabase";
+import type { Property } from "@/lib/types";
+
+export default function FavoritesPage(){const[items,setItems]=useState<Property[]>([]);const[loading,setLoading]=useState(true);const[error,setError]=useState("");useEffect(()=>{const load=async()=>{if(!supabase){setError("تعذّر الاتصال بقاعدة البيانات.");setLoading(false);return}const{data:{user}}=await supabase.auth.getUser();if(!user){location.href="/auth";return}const{data,error}=await supabase.from("favorites").select("properties(*,property_images(id,storage_path,sort_order))").eq("user_id",user.id);if(error)setError("تعذّر تحميل المفضّلة.");else { const rows=(data??[]) as unknown as {properties:Property|Property[]|null}[]; setItems(rows.flatMap(x=>Array.isArray(x.properties)?x.properties:x.properties?[x.properties]:[]).filter(x=>x.status==="published")); }setLoading(false)};load()},[]);return <main className="container min-h-[65vh] py-10"><div className="mb-7 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#fceeee] text-rose-600"><Heart size={20}/></span><div><h1 className="text-2xl font-extrabold">المفضّلة</h1><p className="mt-1 text-sm text-[#75817c]">العقارات التي حفظتها للرجوع إليها.</p></div></div>{loading?<p className="py-16 text-center text-sm text-[#75817c]">جارٍ تحميل المفضّلة…</p>:error?<p className="rounded-2xl bg-rose-50 p-6 text-center text-sm text-rose-700">{error}</p>:items.length?<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map(p=><PropertyCard key={p.id} property={p}/>)}</div>:<div className="rounded-[20px] border border-dashed border-[#d8e1da] bg-[#fafbf9] px-6 py-14 text-center"><Search className="mx-auto mb-3 text-[#146b52]"/><h2 className="font-bold">قائمتك لسه فاضية</h2><p className="mt-2 text-sm text-[#75817c]">احفظ العقارات التي تعجبك حتى ترجع لها بسهولة.</p><Link href="/properties" className="btn-primary mt-5">تصفّح السكن</Link></div>}</main>}
